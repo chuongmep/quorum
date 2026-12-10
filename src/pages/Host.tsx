@@ -54,10 +54,14 @@ export default function Host() {
 
 /* ------------------------------------------------------------- sign in --- */
 
-function SignIn({ onClose }: { onClose: () => void }) {
-  const [email, setEmail] = useState('demo@quorum.app')
-  const [password, setPassword] = useState('quorum-demo')
-  const [mode, setMode] = useState<'in' | 'up'>('in')
+function SignIn({ guest, onClose }: { guest: boolean; onClose: () => void }) {
+  // Three things a person can mean by "use an account", and they have very
+  // different consequences for the rooms this browser already owns.
+  //   keep   - attach an email to THIS identity; rooms come along
+  //   switch - sign in to a different account; rooms stay with the guest id
+  const [mode, setMode] = useState<'keep' | 'switch'>(guest ? 'keep' : 'switch')
+  const [email, setEmail] = useState(guest ? '' : 'demo@quorum.app')
+  const [password, setPassword] = useState(guest ? '' : 'quorum-demo')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -66,23 +70,26 @@ function SignIn({ onClose }: { onClose: () => void }) {
     setBusy(true)
     setError(null)
     try {
-      // Drop the guest session first; one browser, one identity. Rooms made as
-      // a guest stay with the guest id, which is why the sheet says so.
-      const { data } = await supabase.auth.getSession()
-      if (data.session?.user.is_anonymous) await supabase.auth.signOut()
-
-      const result =
-        mode === 'in'
-          ? await supabase.auth.signInWithPassword({ email, password })
-          : await supabase.auth.signUp({ email, password })
-
-      if (result.error) throw result.error
+      if (mode === 'keep') {
+        // Upgrading in place: the user id does not change, so every room whose
+        // host_id is this id stays ours. Email confirmations are off, so the
+        // address applies immediately rather than waiting on a click.
+        const { error: err } = await supabase.auth.updateUser({ email, password })
+        if (err) throw err
+      } else {
+        const { data } = await supabase.auth.getSession()
+        if (data.session?.user.is_anonymous) await supabase.auth.signOut()
+        const { error: err } = await supabase.auth.signInWithPassword({ email, password })
+        if (err) throw err
+      }
       location.reload()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not sign in')
+      setError(err instanceof Error ? err.message : 'Could not continue')
       setBusy(false)
     }
   }
+
+  const keeping = mode === 'keep'
 
   return (
     <div className="mt-6">
@@ -90,11 +97,12 @@ function SignIn({ onClose }: { onClose: () => void }) {
         <div className="text-center">
           <Quo size={76} className="mx-auto" />
           <h1 className="display mt-4 text-2xl font-extrabold">
-            {mode === 'in' ? 'Welcome back' : 'Create a host account'}
+            {keeping ? 'Keep these rooms for good' : 'Sign in'}
           </h1>
           <p className="mt-1.5 text-sm text-white/50">
-            Optional. An account carries your rooms across browsers; rooms you
-            already made as a guest stay with the guest id.
+            {keeping
+              ? 'Adds an email and password to the identity this browser already has, so your rooms open on your phone and survive a cleared cache.'
+              : 'Signs in to an account that already exists. Rooms you made as a guest stay with the guest identity.'}
           </p>
         </div>
 
@@ -113,8 +121,8 @@ function SignIn({ onClose }: { onClose: () => void }) {
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder="Password"
-            autoComplete={mode === 'in' ? 'current-password' : 'new-password'}
+            placeholder={keeping ? 'Choose a password' : 'Password'}
+            autoComplete={keeping ? 'new-password' : 'current-password'}
             minLength={6}
             required
           />
@@ -123,30 +131,36 @@ function SignIn({ onClose }: { onClose: () => void }) {
         {error && <p className="mt-3 text-sm text-pink">{error}</p>}
 
         <button disabled={busy} className="btn mt-5 w-full">
-          {busy ? 'One moment…' : mode === 'in' ? 'Sign in' : 'Sign up'}
+          {busy ? 'One moment…' : keeping ? 'Save my rooms' : 'Sign in'}
         </button>
 
-        <button
-          type="button"
-          onClick={() => setMode((m) => (m === 'in' ? 'up' : 'in'))}
-          className="mt-3 w-full text-sm text-white/50 underline-offset-2 hover:underline"
-        >
-          {mode === 'in' ? 'Need an account?' : 'I already have one'}
-        </button>
+        {guest && (
+          <button
+            type="button"
+            onClick={() => { setMode(keeping ? 'switch' : 'keep'); setError(null) }}
+            className="mt-3 w-full text-sm text-white/50 underline-offset-2 hover:underline"
+          >
+            {keeping
+              ? 'I already have an account'
+              : 'Actually, keep the rooms this browser made'}
+          </button>
+        )}
 
         <button
           type="button"
           onClick={onClose}
           className="mt-3 w-full text-sm text-white/40 underline-offset-2 hover:underline"
         >
-          Cancel, stay a guest
+          Cancel{guest ? ', stay a guest' : ''}
         </button>
 
-        <p className="mt-6 flex items-start gap-2 rounded-xl bg-white/5 p-3 text-xs text-white/45">
-          <LockCute size={14} className="mt-0.5 shrink-0" />
-          Demo host: <b className="text-white/65">demo@quorum.app</b> /{' '}
-          <b className="text-white/65">quorum-demo</b>
-        </p>
+        {!keeping && (
+          <p className="mt-6 flex items-start gap-2 rounded-xl bg-white/5 p-3 text-xs text-white/45">
+            <LockCute size={14} className="mt-0.5 shrink-0" />
+            Demo host: <b className="text-white/65">demo@quorum.app</b> /{' '}
+            <b className="text-white/65">quorum-demo</b>
+          </p>
+        )}
       </form>
     </div>
   )
@@ -196,7 +210,7 @@ function EventList({ session }: { session: Session }) {
               onClick={() => setShowSignIn(true)}
               className="btn btn-ghost px-3.5 py-2 text-sm"
             >
-              Use an account
+              Save my rooms
             </button>
           ) : (
             <button
@@ -213,12 +227,13 @@ function EventList({ session }: { session: Session }) {
         <p className="mt-4 flex items-start gap-2 rounded-xl bg-white/5 p-3 text-xs text-white/45">
           <LockCute size={14} className="mt-0.5 shrink-0" />
           No signup needed &mdash; this browser is already <b className="text-white/65">{label}</b>,
-          and it owns the rooms you make. Clearing site data loses them, so attach an
-          account before anything you care about.
+          and it owns the rooms you make. Clearing site data would lose them:
+          <b className="text-white/65"> Save my rooms</b> adds an email to this same
+          identity and keeps every room you have already created.
         </p>
       )}
 
-      {showSignIn && <SignIn onClose={() => setShowSignIn(false)} />}
+      {showSignIn && <SignIn guest={guest} onClose={() => setShowSignIn(false)} />}
 
       <form onSubmit={create} className="glass mt-8 flex flex-col gap-3 rounded-xl2 p-5 sm:flex-row">
         <input
