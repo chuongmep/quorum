@@ -6,9 +6,16 @@ import type {
 /* ----------------------------------------------------------------- host --- */
 
 export async function listEvents(): Promise<PollEvent[]> {
+  // Scoped to the caller on purpose. `events_read` is `using (true)` so the
+  // audience can resolve a join code without an account, which also means an
+  // unfiltered select returns every room anyone has ever made.
+  const { data: auth } = await supabase.auth.getUser()
+  if (!auth.user) return []
+
   const { data, error } = await supabase
     .from('events')
     .select('*')
+    .eq('host_id', auth.user.id)
     .order('created_at', { ascending: false })
   if (error) throw error
   return data as PollEvent[]

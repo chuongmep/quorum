@@ -1,13 +1,15 @@
 // ===========================================================================
-// Host area: sign in, list your rooms, build the question deck.
-// Email + password is deliberately boring here - the interesting auth is the
-// anonymous session every audience member gets automatically.
+// Host area: list your rooms, build the question deck.
+// Nobody signs up. The browser is handed an identity on arrival and owns the
+// rooms it creates; the email form is kept only as a way back into an account
+// that already exists, such as the seeded demo host.
 // ===========================================================================
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
+import { shortId, useIdentity } from '../hooks/useIdentity'
 import {
   addQuestion, createEvent, deleteQuestion, getEventByCode, listEvents, listOptions,
   listQuestions, setLiveQuestion,
@@ -21,20 +23,7 @@ import {
 
 export default function Host() {
   const { code } = useParams()
-  const [session, setSession] = useState<Session | null>(null)
-  const [ready, setReady] = useState(false)
-
-  useEffect(() => {
-    void supabase.auth.getSession().then(({ data }) => {
-      // An anonymous session is not a host session.
-      setSession(data.session?.user.is_anonymous ? null : data.session)
-      setReady(true)
-    })
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, next) => {
-      setSession(next?.user.is_anonymous ? null : next)
-    })
-    return () => sub.subscription.unsubscribe()
-  }, [])
+  const { session, ready, error } = useIdentity()
 
   if (!ready) {
     return (
@@ -44,13 +33,28 @@ export default function Host() {
     )
   }
 
-  if (!session) return <SignIn />
-  return code ? <EventEditor code={code} /> : <EventList />
+  // Only a genuine failure to reach Supabase gets a wall; there is no login.
+  if (!session) {
+    return (
+      <main className="mx-auto grid min-h-full max-w-md place-items-center px-5">
+        <div className="glass w-full rounded-blob p-7 text-center">
+          <Quo size={72} className="mx-auto" />
+          <h1 className="display mt-4 text-xl font-extrabold">Could not start a session</h1>
+          <p className="mt-2 text-sm text-white/50">{error ?? 'Please try again.'}</p>
+          <button onClick={() => location.reload()} className="btn mt-5 w-full">
+            Try again
+          </button>
+        </div>
+      </main>
+    )
+  }
+
+  return code ? <EventEditor code={code} /> : <EventList session={session} />
 }
 
 /* ------------------------------------------------------------- sign in --- */
 
-function SignIn() {
+function SignIn({ onClose }: { onClose: () => void }) {
   const [email, setEmail] = useState('demo@quorum.app')
   const [password, setPassword] = useState('quorum-demo')
   const [mode, setMode] = useState<'in' | 'up'>('in')
@@ -62,7 +66,8 @@ function SignIn() {
     setBusy(true)
     setError(null)
     try {
-      // Drop any anonymous session first; one browser, one identity.
+      // Drop the guest session first; one browser, one identity. Rooms made as
+      // a guest stay with the guest id, which is why the sheet says so.
       const { data } = await supabase.auth.getSession()
       if (data.session?.user.is_anonymous) await supabase.auth.signOut()
 
@@ -72,15 +77,15 @@ function SignIn() {
           : await supabase.auth.signUp({ email, password })
 
       if (result.error) throw result.error
+      location.reload()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not sign in')
-    } finally {
       setBusy(false)
     }
   }
 
   return (
-    <main className="mx-auto grid min-h-full max-w-md place-items-center px-5">
+    <div className="mt-6">
       <form onSubmit={submit} className="glass w-full rounded-blob p-7">
         <div className="text-center">
           <Quo size={76} className="mx-auto" />
@@ -88,7 +93,8 @@ function SignIn() {
             {mode === 'in' ? 'Welcome back' : 'Create a host account'}
           </h1>
           <p className="mt-1.5 text-sm text-white/50">
-            Hosts sign in. Your audience never has to.
+            Optional. An account carries your rooms across browsers; rooms you
+            already made as a guest stay with the guest id.
           </p>
         </div>
 
@@ -128,25 +134,37 @@ function SignIn() {
           {mode === 'in' ? 'Need an account?' : 'I already have one'}
         </button>
 
+        <button
+          type="button"
+          onClick={onClose}
+          className="mt-3 w-full text-sm text-white/40 underline-offset-2 hover:underline"
+        >
+          Cancel, stay a guest
+        </button>
+
         <p className="mt-6 flex items-start gap-2 rounded-xl bg-white/5 p-3 text-xs text-white/45">
           <LockCute size={14} className="mt-0.5 shrink-0" />
-          Local demo seed: <b className="text-white/65">demo@quorum.app</b> /{' '}
+          Demo host: <b className="text-white/65">demo@quorum.app</b> /{' '}
           <b className="text-white/65">quorum-demo</b>
         </p>
       </form>
-    </main>
+    </div>
   )
 }
 
 /* ---------------------------------------------------------- event list --- */
 
-function EventList() {
+function EventList({ session }: { session: Session }) {
   const [events, setEvents] = useState<PollEvent[]>([])
   const [title, setTitle] = useState('')
   const [busy, setBusy] = useState(false)
+  const [showSignIn, setShowSignIn] = useState(false)
   const navigate = useNavigate()
 
-  useEffect(() => { void listEvents().then(setEvents).catch(console.error) }, [])
+  const guest = session.user.is_anonymous === true
+  const label = guest ? `Host #${shortId(session.user.id)}` : session.user.email
+
+  useEffect(() => { void listEvents().then(setEvents).catch(console.error) }, [session.user.id])
 
   async function create(e: React.FormEvent) {
     e.preventDefault()
@@ -164,15 +182,43 @@ function EventList() {
 
   return (
     <main className="mx-auto w-full max-w-4xl px-5 py-8">
-      <header className="flex items-center justify-between">
+      <header className="flex items-center justify-between gap-3">
         <Logo />
-        <button
-          onClick={() => void supabase.auth.signOut()}
-          className="btn btn-ghost px-3.5 py-2 text-sm"
-        >
-          Sign out
-        </button>
+        <div className="flex items-center gap-2">
+          <span
+            className="glass rounded-full px-3.5 py-2 text-sm text-white/60"
+            title={guest ? 'Created for this browser when you arrived' : undefined}
+          >
+            {label}
+          </span>
+          {guest ? (
+            <button
+              onClick={() => setShowSignIn(true)}
+              className="btn btn-ghost px-3.5 py-2 text-sm"
+            >
+              Use an account
+            </button>
+          ) : (
+            <button
+              onClick={() => void supabase.auth.signOut().then(() => location.reload())}
+              className="btn btn-ghost px-3.5 py-2 text-sm"
+            >
+              Sign out
+            </button>
+          )}
+        </div>
       </header>
+
+      {guest && (
+        <p className="mt-4 flex items-start gap-2 rounded-xl bg-white/5 p-3 text-xs text-white/45">
+          <LockCute size={14} className="mt-0.5 shrink-0" />
+          No signup needed &mdash; this browser is already <b className="text-white/65">{label}</b>,
+          and it owns the rooms you make. Clearing site data loses them, so attach an
+          account before anything you care about.
+        </p>
+      )}
+
+      {showSignIn && <SignIn onClose={() => setShowSignIn(false)} />}
 
       <form onSubmit={create} className="glass mt-8 flex flex-col gap-3 rounded-xl2 p-5 sm:flex-row">
         <input
