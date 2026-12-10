@@ -66,7 +66,16 @@ async function main() {
     await host.getByPlaceholder('you@example.com').fill(EMAIL)
     await host.getByPlaceholder('Password').fill(PASSWORD)
     await host.getByRole('button', { name: /^Sign in$/ }).click()
-    await host.waitForLoadState('networkidle')
+    // Wait for the event list, rather than assuming the click worked - a
+    // silent sign-in failure would otherwise produce a screenshot of the
+    // presenter view with no presenter in it.
+    await host
+      .getByRole('button', { name: /New event/ })
+      .waitFor({ timeout: 15000 })
+      .catch(async () => {
+        const body = await host.locator('body').innerText()
+        throw new Error(`host sign-in failed: ${body.replace(/\n+/g, ' | ').slice(0, 200)}`)
+      })
   }
 
   await host.goto(`${BASE}/e/${CODE}`, { waitUntil: 'networkidle' })
@@ -92,11 +101,14 @@ async function main() {
 
   // Each phone picks a different option, a beat apart, so the bars move on
   // camera instead of jumping to their final state.
+  const CHOICES = ['Mobile app', 'Web dashboard', 'Mobile app']
   for (let i = 0; i < voters.length; i++) {
-    const buttons = voters[i].page.locator('button:has(span.display)')
-    const count = await buttons.count()
-    if (count > 0) {
-      await buttons.nth(i % count).click().catch(() => {})
+    const page = voters[i].page
+    const button = page.getByRole('button', { name: new RegExp(CHOICES[i % CHOICES.length], 'i') })
+    if (await button.count()) {
+      await button.first().click()
+    } else {
+      console.warn(`  voter ${i + 1} saw no option buttons`)
     }
     await wait(900)
   }
