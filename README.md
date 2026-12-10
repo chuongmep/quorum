@@ -13,7 +13,12 @@
 [![Cloudflare](https://img.shields.io/badge/Cloudflare-Pages-F38020?style=for-the-badge&logo=cloudflare&logoColor=white)](https://pages.cloudflare.com)
 [![Remotion](https://img.shields.io/badge/Remotion-Promo%20film-000?style=for-the-badge)](https://remotion.dev)
 
-[**Watch the 60-second film**](#-the-film) · [**Live demo flow**](#-run-it-in-four-commands) · [**Database design**](docs/DATABASE.md) · [**Architecture**](docs/ARCHITECTURE.md) · [**Deploy**](docs/DEPLOY.md)
+### [▶ Vote in the live room](https://quorum-546.pages.dev/j/DEMO01) · [Open the app](https://quorum-546.pages.dev) · [Marketing site](https://quorum-site-5ph.pages.dev)
+
+No sign up, no install — the demo room is open right now, and the film is
+embedded on both pages.
+
+[**Watch the 60-second film**](#-the-film) · [**Database design**](docs/DATABASE.md) · [**Architecture**](docs/ARCHITECTURE.md) · [**Deploy**](docs/DEPLOY.md)
 
 </div>
 
@@ -28,7 +33,7 @@ voiceover and burnt-in English subtitles. Everything in it is a real feature.
 
 [<img src="docs/media/poster.png" alt="Play the Quorum promo film" width="760">](video/out/quorum-promo.mp4)
 
-**[▶ video/out/quorum-promo.mp4](video/out/quorum-promo.mp4)** — 1920×1080 · 60s · H.264 + AAC
+**[▶ Play it in the browser](https://quorum-546.pages.dev/#film)** — or [video/out/quorum-promo.mp4](video/out/quorum-promo.mp4) · 1920×1080 · 60s · H.264 + AAC
 
 *(GitHub plays it inline once the file is uploaded to a release or an issue;
 from a clone, the link opens it directly.)*

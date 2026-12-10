@@ -105,10 +105,55 @@ export default function Landing() {
           <button className="btn shrink-0" disabled={code.length < 4}>Join</button>
         </motion.form>
 
-        <p className="mt-3 text-sm text-white/35">
-          Running the local seed? Try <b className="text-white/55">DEMO01</b>.
-        </p>
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.34 }}
+          className="mt-4 flex flex-col items-center gap-2"
+        >
+          <button
+            onClick={() => navigate('/j/DEMO01')}
+            className="btn btn-ghost px-5 py-2.5 text-sm"
+          >
+            No code? Vote in the live demo room &rarr;
+          </button>
+          <p className="text-xs text-white/30">
+            No sign up, no app &mdash; one tap and you are in.
+          </p>
+        </motion.div>
       </section>
+
+      <motion.section
+        id="film"
+        initial={{ opacity: 0, y: 24 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, margin: '-80px' }}
+        className="mt-20 scroll-mt-20"
+      >
+        <div className="text-center">
+          <h2 className="display text-2xl font-bold">See it in sixty seconds</h2>
+          <p className="mx-auto mt-1.5 max-w-lg text-sm text-white/55">
+            A room joins, votes land, the AI triages the questions. No slides, just the
+            product running.
+          </p>
+        </div>
+
+        <div className="glass mt-6 overflow-hidden rounded-xl2 p-2">
+          {/* A plain video element: the file ships with the app, so there is no
+              third-party player, no tracking iframe and nothing to consent to. */}
+          <video
+            controls
+            playsInline
+            preload="metadata"
+            poster="/promo-poster.png"
+            className="aspect-video w-full rounded-xl bg-black/40"
+          >
+            <source src="/quorum-promo.mp4" type="video/mp4" />
+            Your browser cannot play embedded video.{' '}
+            <a href="/quorum-promo.mp4">Download the film instead.</a>
+          </video>
+        </div>
+      </motion.section>
 
       <section className="mt-24 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {FEATURES.map((feature, index) => (
@@ -141,7 +186,15 @@ export default function Landing() {
       </section>
 
       <footer className="mt-12 pb-8 text-center text-xs text-white/25">
-        Quorum · an open source hackathon build
+        Quorum · an open source hackathon build ·{' '}
+        <a
+          href="https://github.com/chuongmep/supa-hack"
+          target="_blank"
+          rel="noreferrer"
+          className="underline underline-offset-2 transition hover:text-white/50"
+        >
+          Source on GitHub
+        </a>
       </footer>
     </main>
   )

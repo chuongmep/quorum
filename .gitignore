@@ -18,3 +18,7 @@ video/out/*
 
 # Playwright captures (regenerate with npm run demo:capture)
 docs/media/*.webm
+
+# Local env backups - these hold the service role key.
+*.bak
+.env.*.bak

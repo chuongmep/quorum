@@ -1,5 +1,7 @@
 {
   "generated": true,
+  "voice": "alloy",
+  "model": "gpt-4o-mini-tts",
   "durations": {
     "hook": 5.66,
     "scan": 6.41,
@@ -9,6 +11,7 @@
     "triage": 7.01,
     "control": 7.15,
     "idea": 6.6,
-    "replay": 5.06
+    "replay": 5.06,
+    "outro": 4.56
   }
 }
