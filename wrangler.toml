@@ -1,0 +1,4 @@
+# Cloudflare Pages - the app is a static SPA, so there is nothing to run.
+name = "quorum"
+compatibility_date = "2025-01-01"
+pages_build_output_dir = "dist"

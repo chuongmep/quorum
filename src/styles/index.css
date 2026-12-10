@@ -1,0 +1,169 @@
+@import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Outfit:wght@300;400;500;600;700&display=swap');
+@import 'tailwindcss';
+
+/* ===========================================================================
+   Quorum design tokens
+   A late-night festival palette: deep ink background, aurora light, candy
+   accents. Chunky rounded geometry everywhere so the stage view reads from
+   the back of a room.
+   =========================================================================== */
+@theme {
+  --font-display: 'Baloo 2', 'Trebuchet MS', system-ui, sans-serif;
+  --font-sans: 'Outfit', ui-sans-serif, system-ui, sans-serif;
+
+  --color-ink-900: #070614;
+  --color-ink-800: #0b0a1a;
+  --color-ink-700: #130f2b;
+  --color-ink-600: #1d1740;
+
+  --color-violet: #7c5cff;
+  --color-violet-soft: #a08cff;
+  --color-pink: #ff6b9d;
+  --color-cyan: #4de5ff;
+  --color-lime: #b6ff6b;
+  --color-amber: #ffc84d;
+  --color-coral: #ff8a5c;
+
+  --radius-xl2: 1.75rem;
+  --radius-blob: 2.5rem;
+
+  --shadow-glow: 0 0 0 1px rgb(255 255 255 / 0.08), 0 18px 60px -12px rgb(124 92 255 / 0.55);
+  --shadow-lift: 0 1px 0 0 rgb(255 255 255 / 0.1) inset, 0 20px 50px -20px rgb(0 0 0 / 0.8);
+
+  --animate-float: float 7s ease-in-out infinite;
+  --animate-drift: drift 24s linear infinite;
+  --animate-blink: blink 5s ease-in-out infinite;
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0) }
+  50%      { transform: translateY(-10px) }
+}
+@keyframes drift {
+  0%   { transform: translate3d(0,0,0) scale(1) }
+  50%  { transform: translate3d(4%, -3%, 0) scale(1.08) }
+  100% { transform: translate3d(0,0,0) scale(1) }
+}
+@keyframes blink {
+  0%, 92%, 100% { transform: scaleY(1) }
+  95%           { transform: scaleY(0.08) }
+}
+
+/* --------------------------------------------------------------------------- */
+
+html, body, #root { height: 100% }
+
+body {
+  margin: 0;
+  background: var(--color-ink-800);
+  color: #f3f0ff;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior: none;
+}
+
+h1, h2, h3, .display { font-family: var(--font-display); letter-spacing: -0.01em }
+
+/* The aurora backdrop used on every screen. */
+.aurora {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 90% at 50% -10%, #241a52 0%, transparent 60%),
+    var(--color-ink-800);
+}
+.aurora::before,
+.aurora::after {
+  content: '';
+  position: absolute;
+  width: 55vmax;
+  height: 55vmax;
+  border-radius: 50%;
+  filter: blur(80px);
+  opacity: 0.45;
+  animation: var(--animate-drift);
+}
+.aurora::before {
+  top: -18vmax; left: -12vmax;
+  background: radial-gradient(circle, var(--color-violet) 0%, transparent 65%);
+}
+.aurora::after {
+  bottom: -22vmax; right: -14vmax;
+  background: radial-gradient(circle, var(--color-pink) 0%, transparent 65%);
+  animation-delay: -8s;
+}
+
+/* Frosted card. */
+.glass {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.09), rgb(255 255 255 / 0.04));
+  border: 1px solid rgb(255 255 255 / 0.1);
+  backdrop-filter: blur(16px) saturate(140%);
+  box-shadow: var(--shadow-lift);
+}
+
+/* Chunky tactile button - presses in, like a real key. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 1rem;
+  font-weight: 600;
+  padding: 0.75rem 1.25rem;
+  transition: transform 0.12s cubic-bezier(.2,.8,.2,1), filter 0.2s, box-shadow 0.2s;
+  cursor: pointer;
+  border: 0;
+  color: #0b0a1a;
+  background: linear-gradient(180deg, #fff, #ded6ff);
+  box-shadow: 0 6px 0 0 #6a4ddb, 0 14px 30px -10px rgb(124 92 255 / 0.7);
+}
+.btn:hover   { filter: brightness(1.05) }
+.btn:active  { transform: translateY(4px); box-shadow: 0 2px 0 0 #6a4ddb }
+.btn:disabled{ opacity: 0.5; cursor: not-allowed; transform: none }
+
+.btn-ghost {
+  background: rgb(255 255 255 / 0.07);
+  color: #f3f0ff;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
+}
+.btn-ghost:active { transform: translateY(2px); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14) }
+
+.input {
+  width: 100%;
+  border-radius: 1rem;
+  background: rgb(255 255 255 / 0.06);
+  border: 1px solid rgb(255 255 255 / 0.12);
+  padding: 0.8rem 1rem;
+  color: #f3f0ff;
+  font-size: 1rem;
+  outline: none;
+  transition: border-color .2s, box-shadow .2s;
+}
+.input::placeholder { color: rgb(243 240 255 / 0.4) }
+.input:focus {
+  border-color: var(--color-violet-soft);
+  box-shadow: 0 0 0 4px rgb(124 92 255 / 0.22);
+}
+
+/* Join code, meant to be legible across a conference hall. */
+.code-chip {
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  background: linear-gradient(135deg, var(--color-cyan), var(--color-violet-soft), var(--color-pink));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.no-select { user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent }
+
+::-webkit-scrollbar { width: 10px; height: 10px }
+::-webkit-scrollbar-thumb { background: rgb(255 255 255 / 0.14); border-radius: 99px }
+::-webkit-scrollbar-track { background: transparent }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important }
+}

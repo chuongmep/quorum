@@ -1,0 +1,20 @@
+node_modules
+dist
+.env
+.env.local
+.DS_Store
+*.log
+.wrangler
+supabase/.branches
+supabase/.temp
+
+supabase/functions/.env
+
+# Remotion
+video/node_modules
+video/out/*
+!video/out/*.mp4
+.remotion
+
+# Playwright captures (regenerate with npm run demo:capture)
+docs/media/*.webm

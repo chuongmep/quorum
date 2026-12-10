@@ -1,0 +1,14 @@
+{
+  "generated": true,
+  "durations": {
+    "hook": 5.66,
+    "scan": 6.41,
+    "results": 5.76,
+    "realtime": 6.22,
+    "pulse": 4.85,
+    "triage": 7.01,
+    "control": 7.15,
+    "idea": 6.6,
+    "replay": 5.06
+  }
+}
